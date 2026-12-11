@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Ultron AI</string>
+    <string name="nav_command">Command</string>
+    <string name="nav_research">Research</string>
+    <string name="nav_operations">Hub</string>
+    <string name="nav_voice">Voice AI</string>
+    <string name="sign_in_title">ULTRON AI CORE</string>
+    <string name="sign_in_subtitle">Personal Intelligent Associate System · Secure Cloud Sync</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="biometric_gate_title">Identity Verification</string>
+    <string name="biometric_gate_subtitle">Verify your fingerprint, face, or device PIN to unlock Ultron AI.</string>
+    <string name="biometric_unlock_button">Authenticate Identity</string>
+    <string name="teach_me_label">Teach Me</string>
+    <string name="refresh_briefing">Analyze Priorities</string>
+    <string name="zero_trust_notice">Zero-Trust Privacy: Passwords &amp; OTPs are never stored. External actions require your explicit approval.</string>
+</resources>

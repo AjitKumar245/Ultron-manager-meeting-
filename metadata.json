@@ -1,0 +1,6 @@
+{
+  "name": "Ultron AI",
+  "description": "Personal intelligent associate system with holographic command dashboard, research intelligence, daily briefings, communication management, and Gemini AI guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

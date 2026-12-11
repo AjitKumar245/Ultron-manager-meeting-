@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated associate preferences, voice settings, language, and daily AI briefing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Preferred user display name" },
+        "language": { "type": "string", "enum": ["EN", "HI", "OR"] },
+        "biometricLockEnabled": { "type": "boolean" },
+        "voiceAutoSpeak": { "type": "boolean" },
+        "voicePitch": { "type": "number" },
+        "dailyBriefing": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "language", "biometricLockEnabled", "voiceAutoSpeak", "voicePitch", "createdAt", "updatedAt"]
+    },
+    "UltronTask": {
+      "title": "UltronTask",
+      "description": "Personal task, priority, or reminder tracked by Ultron AI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["RESEARCH", "SOCIAL", "COMMS", "GENERAL", "MEETING"] },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "completed": { "type": "boolean" },
+        "dueLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "UltronMeeting": {
+      "title": "UltronMeeting",
+      "description": "Scheduled Google Meet session or project discussion with agenda and notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "agenda": { "type": "string" },
+        "scheduledLabel": { "type": "string" },
+        "meetUrl": { "type": "string" },
+        "venue": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "agenda", "scheduledLabel", "meetUrl", "venue", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "ResearchEntry": {
+      "title": "ResearchEntry",
+      "description": "Personal research note, scientific discovery, philosophy insight, or market intelligence analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "domain": { "type": "string", "enum": ["AI_TECH", "SCIENCE", "HISTORY", "PHILOSOPHY", "POLITICS", "PSYCHOLOGY", "MARKET_INTEL", "INNOVATION"] },
+        "summary": { "type": "string" },
+        "nextStep": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "domain", "summary", "nextStep", "pinned", "createdAt", "updatedAt"]
+    },
+    "CommDraft": {
+      "title": "CommDraft",
+      "description": "Social media post, email reply, WhatsApp update, or call preparation draft requiring user approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "channel": { "type": "string", "enum": ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "WHATSAPP", "EMAIL", "CALL_PREP"] },
+        "recipient": { "type": "string" },
+        "subject": { "type": "string" },
+        "draftBody": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "DISPATCHED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "channel", "recipient", "subject", "draftBody", "approvalStatus", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated associate profile and system preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/UltronTask" },
+      "description": "User-scoped tasks and priority reminders."
+    },
+    "/users/{userId}/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/UltronMeeting" },
+      "description": "User-scoped Google Meet schedules and discussion notes."
+    },
+    "/users/{userId}/research/{researchId}": {
+      "schema": { "$ref": "#/entities/ResearchEntry" },
+      "description": "User-scoped personal research, innovation, and market intelligence notes."
+    },
+    "/users/{userId}/communications/{commId}": {
+      "schema": { "$ref": "#/entities/CommDraft" },
+      "description": "User-scoped social media and communication drafts with approval status."
+    }
+  }
+}

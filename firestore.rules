@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.language in ['EN', 'HI', 'OR'] &&
+        data.biometricLockEnabled is bool &&
+        data.voiceAutoSpeak is bool &&
+        (data.voicePitch is float || data.voicePitch is int) && data.voicePitch >= 0.5 && data.voicePitch <= 1.5 &&
+        (!('dailyBriefing' in data) || (data.dailyBriefing is string && data.dailyBriefing.size() <= 4000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.category in ['RESEARCH', 'SOCIAL', 'COMMS', 'GENERAL', 'MEETING'] &&
+        data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+        data.completed is bool &&
+        (!('dueLabel' in data) || (data.dueLabel is string && data.dueLabel.size() <= 60)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMeeting(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.agenda is string && data.agenda.size() <= 1000 &&
+        data.scheduledLabel is string && data.scheduledLabel.size() >= 1 && data.scheduledLabel.size() <= 80 &&
+        data.meetUrl is string && data.meetUrl.size() <= 300 &&
+        data.venue is string && data.venue.size() <= 160 &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        data.status in ['SCHEDULED', 'COMPLETED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidResearch(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.domain in ['AI_TECH', 'SCIENCE', 'HISTORY', 'PHILOSOPHY', 'POLITICS', 'PSYCHOLOGY', 'MARKET_INTEL', 'INNOVATION'] &&
+        data.summary is string && data.summary.size() <= 4000 &&
+        data.nextStep is string && data.nextStep.size() <= 500 &&
+        data.pinned is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommDraft(data, userId) {
+      return data.userId == userId &&
+        data.channel in ['INSTAGRAM', 'YOUTUBE', 'FACEBOOK', 'WHATSAPP', 'EMAIL', 'CALL_PREP'] &&
+        data.recipient is string && data.recipient.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 180 &&
+        data.draftBody is string && data.draftBody.size() >= 1 && data.draftBody.size() <= 3000 &&
+        data.approvalStatus in ['PENDING_APPROVAL', 'APPROVED', 'DISPATCHED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'language', 'biometricLockEnabled', 'voiceAutoSpeak', 'voicePitch', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'language', 'biometricLockEnabled', 'voiceAutoSpeak', 'voicePitch', 'dailyBriefing', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'biometricLockEnabled', 'voiceAutoSpeak', 'voicePitch', 'dailyBriefing', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'category', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'category', 'priority', 'completed', 'dueLabel', 'createdAt', 'updatedAt']) &&
+          isValidTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'completed', 'dueLabel', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /meetings/{meetingId} {
+        allow get: if isOwner(userId) && isValidId(meetingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(meetingId) &&
+          incoming().keys().hasAll(['userId', 'title', 'agenda', 'scheduledLabel', 'meetUrl', 'venue', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'agenda', 'scheduledLabel', 'meetUrl', 'venue', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+          isValidMeeting(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(meetingId) &&
+          isValidMeeting(incoming(), userId) &&
+          existing().status != 'COMPLETED' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'agenda', 'scheduledLabel', 'meetUrl', 'venue', 'notes', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(meetingId);
+      }
+
+      match /research/{researchId} {
+        allow get: if isOwner(userId) && isValidId(researchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(researchId) &&
+          incoming().keys().hasAll(['userId', 'title', 'domain', 'summary', 'nextStep', 'pinned', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'domain', 'summary', 'nextStep', 'pinned', 'createdAt', 'updatedAt']) &&
+          isValidResearch(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(researchId) &&
+          isValidResearch(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'domain', 'summary', 'nextStep', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(researchId);
+      }
+
+      match /communications/{commId} {
+        allow get: if isOwner(userId) && isValidId(commId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(commId) &&
+          incoming().keys().hasAll(['userId', 'channel', 'recipient', 'subject', 'draftBody', 'approvalStatus', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'channel', 'recipient', 'subject', 'draftBody', 'approvalStatus', 'createdAt', 'updatedAt']) &&
+          isValidCommDraft(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(commId) &&
+          isValidCommDraft(incoming(), userId) &&
+          existing().approvalStatus != 'DISPATCHED' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (existing().approvalStatus == 'PENDING_APPROVAL' &&
+             incoming().approvalStatus in ['PENDING_APPROVAL', 'APPROVED'] &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['recipient', 'subject', 'draftBody', 'approvalStatus', 'updatedAt'])) ||
+            (existing().approvalStatus == 'APPROVED' &&
+             incoming().approvalStatus in ['APPROVED', 'DISPATCHED'] &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['recipient', 'subject', 'draftBody', 'approvalStatus', 'updatedAt']))
+          );
+
+        allow delete: if isOwner(userId) && isValidId(commId);
+      }
+    }
+  }
+}
